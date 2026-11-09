@@ -384,7 +384,7 @@ fn attribute_lists(item: &Item) -> Vec<&Vec<Attribute>> {
     };
 
     let mut lists = vec![own];
-    lists.extend(fields.map(field_attrs).unwrap_or_default());
+    lists.extend(fields.map_or_default(field_attrs));
 
     for variant in variants
         .iter()
