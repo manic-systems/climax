@@ -847,7 +847,7 @@ trait Mode {
     fn show(cmd: &Command<'_>) -> Result<(), Self::Error>;
 }
 
-enum Strict {}
+struct Strict;
 
 impl Mode for Strict {
     type Error = Error;
@@ -890,7 +890,7 @@ impl Mode for Strict {
     }
 }
 
-enum Update {}
+struct Update;
 
 impl Mode for Update {
     type Error = Error;
@@ -916,7 +916,7 @@ impl Mode for Update {
 
 /// an unfinished line being completed, which skips what it cannot apply and
 /// so cannot fail
-enum Lenient {}
+struct Lenient;
 
 impl Mode for Lenient {
     type Error = Infallible;

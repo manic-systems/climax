@@ -38,5 +38,5 @@ fn every_spelling_parses_back_and_matches_possible_values() {
             .iter()
             .any(|choice| choice.name == "debug" && choice.hidden)
     );
-    assert!(Empty::ALL.is_empty());
+    assert_eq!(Empty::ALL, []);
 }
