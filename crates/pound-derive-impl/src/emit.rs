@@ -1066,6 +1066,7 @@ impl Emitter {
         let item = Ident::new(name, ty.span);
 
         quote_spanned! {ty.span=> {
+            #[allow(unused_imports)]
             use #root::ViaFromStr as _;
             #root::Infer::<#inner>::#item
         }}
