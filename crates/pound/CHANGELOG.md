@@ -2,6 +2,17 @@
 
 `pound`, `pound-derive` and `pound-derive-impl` release together under one version.
 
+## 0.6.2
+
+### Added
+
+- `env` takes any const `&'static str` expression, as `env = EnvVars::ZONE`, besides a string literal.
+
+### Fixed
+
+- `#[derive(Parse)]` no longer trips `unused_imports` on Rust 1.100+ for a field whose type implements `FromArg`.
+- `from_str!` no longer expands to an unreachable `map_err` on Rust 1.100+ for a type whose parse error is `Infallible`, as `String`.
+
 ## 0.6.1
 
 ### Added
