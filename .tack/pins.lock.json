@@ -7,15 +7,16 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "fenix",
-    "rev": "2e026d014f384f27929ff1e92a6c1c8d0af1ed2b",
-    "narHash": "sha256-B8cRSZ1+MLLIkavhdhOY+aPWxqALfTZFsTJqWxBFh1Q=",
-    "lastModified": 1792413714
+    "rev": "2fc69d738d83bb152abe53341709d49952ab45d5",
+    "narHash": "sha256-JqUYy8/hjsHZw/HnCyY3TcjUrsUdadkoZ2YZ3ap54ZA=",
+    "lastModified": 1797864182,
+    "public": true
   },
   "nixpkgs": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1093333.fe13242281a6/nixexprs.tar.xz?rev=fe13242281a67641c0102cdb1087f0ebe586c7df&lastModified=1792094642",
-    "rev": "fe13242281a67641c0102cdb1087f0ebe586c7df",
-    "narHash": "sha256-LPFRbrCWWyNsdQLO3SX1B/5UMkFK0hfe7bZR6lENvpc=",
-    "lastModified": 1792094642
+    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.xz?lastModified=1797460341&rev=23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+    "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+    "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
+    "lastModified": 1797460341
   }
 }
