@@ -18,6 +18,10 @@ enum Format {
     Debug,
 }
 
+#[expect(
+    clippy::empty_enums,
+    reason = "tests ValueEnum derive on an uninhabited enum"
+)]
 #[derive(Debug, PartialEq, ValueEnum)]
 enum Empty {}
 
