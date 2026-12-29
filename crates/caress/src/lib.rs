@@ -54,6 +54,8 @@
 //! # man pages
 //!
 //! [`man::pages`] renders an mdoc page for the command and each subcommand.
+//! [`handle`] also writes them when `CARESS_MAN` names a directory (using
+//! `CARESS_MAN_DATE` or `$Mdocdate$`).
 
 extern crate alloc;
 
@@ -68,7 +70,9 @@ use std::{
         var_os,
     },
     ffi::OsStr,
+    fs,
     io::{
+        self,
         Write as _,
         stderr,
         stdout,
@@ -88,30 +92,49 @@ pub use shell::{
     UnknownShell,
 };
 
-/// answer a completion request and exit, when `COMPLETE` names a shell
+/// answer a completion or man-page request and exit
 ///
-/// returns without doing anything when `COMPLETE` is unset, empty, or `0`,
-/// see [`Request::from_env`].
+/// handles `COMPLETE` (see [`Request::from_env`]) and `CARESS_MAN` (writing
+/// [`man::pages`] into the named directory, using `CARESS_MAN_DATE` or
+/// `$Mdocdate$`). returns without doing anything when neither is active.
 #[expect(
     clippy::exit,
-    reason = "completion requests must exit before application startup"
+    reason = "completion and man-page requests must exit before application startup"
 )]
 pub fn handle(spec: &CommandSpec) {
-    let Some(request) = Request::from_env(spec) else {
+    let code = if let Some(request) = Request::from_env(spec) {
+        match request {
+            Ok(parsed) => i32::from(stdout().write_all(parsed.answer(spec).as_bytes()).is_err()),
+            Err(error) => {
+                let _write_result = writeln!(stderr(), "error: {error}");
+                2
+            },
+        }
+    } else if let Some(dir) = var_os("CARESS_MAN").filter(|value| !value.is_empty() && value != "0")
+    {
+        match write_man(spec, Path::new(&dir)) {
+            Ok(()) => 0,
+            Err(error) => {
+                let _write_result = writeln!(stderr(), "error: {error}");
+                2
+            },
+        }
+    } else {
         return;
     };
-
-    let code = match request {
-        Ok(parsed) => {
-            let answer = parsed.answer(spec);
-            i32::from(stdout().write_all(answer.as_bytes()).is_err())
-        },
-        Err(error) => {
-            let _write_result = writeln!(stderr(), "error: {error}");
-            2
-        },
-    };
     exit(code);
+}
+
+fn write_man(spec: &CommandSpec, dir: &Path) -> io::Result<()> {
+    let date = var("CARESS_MAN_DATE")
+        .ok()
+        .filter(|value| !value.is_empty());
+    let rendered = man::pages(spec, date.as_deref().unwrap_or("$Mdocdate$"));
+    fs::create_dir_all(dir)?;
+    for page in rendered {
+        fs::write(dir.join(page.file_name()), page.content)?;
+    }
+    Ok(())
 }
 
 /// what a shell asked the program for
@@ -207,6 +230,9 @@ mod tests {
             line,
         });
         let script = Request::from_args(Shell::Fish, "vault".to_owned(), [], None);
-        assert!(matches!(script, Request::Script { .. }));
+        assert_eq!(script, Request::Script {
+            shell:   Shell::Fish,
+            program: "vault".to_owned(),
+        });
     }
 }
