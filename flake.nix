@@ -7,25 +7,63 @@
     let
       inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
       inherit (inputs) fenix nixpkgs;
-      inherit (nixpkgs) lib;
-      forAllSystems = lib.genAttrs [
-        "x86_64-linux"
-        "aarch64-linux"
-        "x86_64-darwin"
-        "aarch64-darwin"
-      ];
-      pkgsFor = system: nixpkgs.legacyPackages.${system} or (import nixpkgs { inherit system; });
+      perSystem =
+        f:
+        nixpkgs.lib.genAttrs
+          [
+            "x86_64-linux"
+            "aarch64-linux"
+            "aarch64-darwin"
+          ]
+          (
+            system:
+            let
+              pkgs = nixpkgs.legacyPackages.${system} or (import nixpkgs { inherit system; });
+              # The workspace rustfmt config uses unstable options; keep only
+              # rustfmt on nightly and leave the compiler/tooling on nixpkgs.
+              nightlyRustfmt = fenix.packages.${system}.latest.rustfmt or pkgs.rustfmt;
+            in
+            f { inherit system pkgs nightlyRustfmt; }
+          );
     in
     {
-      devShells = forAllSystems (
-        system:
+      checks = perSystem (
+        { system, pkgs, ... }:
         let
-          pkgs = pkgsFor system;
-          # The workspace rustfmt config uses unstable options; keep only
-          # rustfmt on nightly and leave the compiler/tooling on nixpkgs.
-          nightlyRustfmt =
-            if fenix.packages ? ${system} then fenix.packages.${system}.latest.rustfmt else pkgs.rustfmt;
+          cargoCheck =
+            name: buildPhase:
+            pkgs.stdenv.mkDerivation {
+              name = "climax-${name}";
+              src = self;
+              cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
+              nativeBuildInputs = with pkgs; [
+                rustPlatform.cargoSetupHook
+                cargo
+                rustc
+                clippy
+              ];
+              inherit buildPhase;
+              installPhase = "touch $out";
+            };
         in
+        {
+          fmt =
+            pkgs.runCommand "climax-fmt"
+              {
+                nativeBuildInputs = self.devShells.${system}.fmt.nativeBuildInputs;
+              }
+              ''
+                cd ${self}
+                cargo fmt --all --check && taplo fmt --check && find . -name '*.nix' -exec nixfmt --check {} +
+                touch $out
+              '';
+          clippy = cargoCheck "clippy" "cargo clippy --offline --locked --workspace --all-targets --all-features -- -D warnings";
+          test = cargoCheck "test" "cargo test --offline --locked --workspace --all-features";
+        }
+      );
+
+      devShells = perSystem (
+        { pkgs, nightlyRustfmt, ... }:
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
